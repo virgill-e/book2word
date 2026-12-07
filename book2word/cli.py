@@ -89,11 +89,19 @@ def resolve_template_path(template_path: Optional[str]) -> Optional[str]:
     return None
 
 
+def is_technical_file(name: str) -> bool:
+    """Fichier technique à ne jamais proposer : verrou "~$nom.docx" créé par Word tant que le
+    document est ouvert, fichiers cachés (dont les "._nom" de macOS sur clé USB/réseau)."""
+    return name.startswith(("~$", "."))
+
+
 def list_input_pdfs() -> List[str]:
     """Liste les PDF disponibles dans le dossier input/ (chemins complets, triés par nom)."""
     if not os.path.isdir(INPUT_DIR):
         return []
-    names = sorted(f for f in os.listdir(INPUT_DIR) if f.lower().endswith(".pdf"))
+    names = sorted(
+        f for f in os.listdir(INPUT_DIR) if f.lower().endswith(".pdf") and not is_technical_file(f)
+    )
     return [os.path.join(INPUT_DIR, name) for name in names]
 
 

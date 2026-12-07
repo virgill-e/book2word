@@ -17,3 +17,6 @@ dist/
 
 # Système
 .DS_Store
+
+# Verrous LibreOffice (document ouvert)
+.~lock.*#

@@ -170,3 +170,9 @@ s'occupe de l'outil, il contient le détail technique.
 
 Installation depuis les sources, ligne de commande et fonctionnement interne :
 voir [CLAUDE.md](CLAUDE.md).
+
+---
+
+## Contact
+
+Site de l'auteur : [virgill-e.com](https://virgill-e.com/)

@@ -27,6 +27,7 @@ from book2word.cli import (
     OUTPUT_DIR,
     bundled_path,
     ensure_user_data_dirs,
+    is_technical_file,
     process_pdf,
     resolve_output_path,
     resolve_template_path,
@@ -109,9 +110,7 @@ def _list_dir_entries(directory: str, extension: str):
     for name in sorted(os.listdir(directory)):
         if not name.lower().endswith(extension):
             continue
-        # Fichiers techniques à ne jamais montrer : verrou "~$nom.docx" créé par Word tant que le
-        # document est ouvert, fichiers cachés (dont les "._nom" de macOS sur clé USB/réseau).
-        if name.startswith(("~$", ".")):
+        if is_technical_file(name):
             continue
         path = os.path.join(directory, name)
         entries.append(
