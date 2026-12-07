@@ -175,4 +175,4 @@ voir [CLAUDE.md](CLAUDE.md).
 
 ## Contact
 
-Site de l'auteur : [virgill-e.com](https://virgill-e.com/)
+[virgill-e.com](https://virgill-e.com/)
