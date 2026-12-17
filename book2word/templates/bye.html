@@ -2,16 +2,16 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>book2word — fermé</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
 </head>
-<body>
-  <main class="container">
-    <section class="card">
-      <h2>Application arrêtée</h2>
-      <p>Vous pouvez fermer cet onglet.</p>
-    </section>
+<body class="bye">
+  <main class="bye-card">
+    <img src="{{ url_for('static', filename='favicon.png') }}" alt="" class="bye-icon">
+    <h1 class="page-title">book2word est fermé</h1>
+    <p class="lead">Vous pouvez fermer cet onglet. Pour revenir, double-cliquez à nouveau sur l'application.</p>
   </main>
 </body>
 </html>

@@ -3,9 +3,9 @@
 Transforme un livre PDF en document Word : chaque page devient une image suivie du texte de
 la page, prêt à relire ou modifier dans Word. Deux types de livres sont pris en charge :
 
-- **Livre avec deux images et texte mélangé** (album illustré) : le texte imprimé sur l'image
+- **Album illustré** (texte imprimé sur les images) : le texte imprimé sur l'image
   est effacé, l'image pleine page nettoyée est conservée.
-- **Livre habituel** (mise en page classique) : l'image se trouve sur la moitié droite de la
+- **Livre classique** (mise en page habituelle) : l'image se trouve sur la moitié droite de la
   page (elle est conservée, rognée), le texte sur la moitié gauche (il est uniquement extrait,
   rien de cette moitié n'est gardé dans le document).
 
@@ -48,10 +48,11 @@ téléchargement reprend là où il s'était arrêté. Ensuite, tout fonctionne 
 
 1. Lancez l'application (double-clic sur `book2word.app` ou `book2word.exe`). La page
    s'ouvre dans votre navigateur.
-2. Choisissez le **type de livre** (voir plus haut).
-3. Sous **Importer un nouveau PDF**, choisissez votre fichier — ou, s'il a déjà été importé,
-   sélectionnez-le dans **Fichier déjà importé**.
-4. Cliquez sur **Convertir**.
+2. À l'étape **Choisissez le livre**, glissez votre PDF dans la zone prévue (ou cliquez
+   dessus pour le choisir) — ou, s'il a déjà été importé, sélectionnez-le juste en dessous.
+3. Choisissez le **type de livre** : **Album illustré** ou **Livre classique** (voir plus haut).
+4. Vérifiez les **Réglages** (les valeurs par défaut conviennent la plupart du temps), puis
+   cliquez sur **Convertir le livre**.
 5. Patientez : la page affiche la page en cours et une barre de progression. La durée dépend
    de l'ordinateur et du livre (plusieurs minutes est normal). Si vous fermez l'onglet par
    erreur, la conversion continue :
@@ -73,13 +74,13 @@ conversion).
 
 ### Faire de la place
 
-Les PDF importés et les images de vérification prennent de la place avec le temps. Depuis la
-page d'accueil :
+Les PDF importés et les images de vérification prennent de la place avec le temps. En bas de
+la page d'accueil, ouvrez **Faire de la place** (l'espace occupé y est indiqué) :
 
-- **Supprimer tous les PDF importés** (sous la liste « Fichiers importés ») : supprime les
-  copies gardées par l'application, pas vos fichiers d'origine ni les documents Word.
-- **Supprimer ces images** (dans « Options avancées », si vous avez enregistré des images de
-  vérification).
+- **PDF importés** : supprimez-les un par un (icône corbeille) ou d'un coup avec **Tout
+  supprimer**. Seules les copies gardées par l'application sont supprimées, pas vos fichiers
+  d'origine ni les documents Word.
+- **Images de vérification** : **Supprimer ces images** (si vous en avez enregistré).
 
 Les documents Word se suppriment un par un, volontairement, pour éviter de perdre un travail
 par erreur.
@@ -88,22 +89,22 @@ par erreur.
 
 ## 3. Options
 
-**Forcer la reconnaissance par image (OCR) sur toutes les pages** (cochée par défaut) :
-l'application lit le texte directement sur l'image de chaque page. Vous pouvez la décocher si
-le PDF contient déjà un texte fiable (PDF créé par ordinateur, pas un scan) : le traitement
-est alors beaucoup plus rapide.
+**Lire le texte sur les images des pages** (activé par défaut, recommandé) : l'application
+lit le texte directement sur l'image de chaque page (reconnaissance de texte, ou OCR). Vous
+pouvez le désactiver si le PDF contient déjà un texte fiable (PDF créé par ordinateur, pas un
+scan) : le traitement est alors beaucoup plus rapide.
 
-Dans **Options avancées** :
+Dans **Plus de réglages** :
 
-- **Résolution des images** : 300 par défaut. Plus haut = images plus nettes mais document
-  plus lourd et traitement plus long ; 200 suffit souvent si le fichier Word est trop gros.
+- **Qualité des images** : « Haute » par défaut. Plus haut = images plus nettes mais document
+  plus lourd et traitement plus long ; « Bonne » suffit souvent si le fichier Word est trop gros.
 - **Langue du livre** : français (par défaut), néerlandais, allemand ou anglais. Choisissez
   la langue dans laquelle le livre est écrit : la reconnaissance du texte (accents, lettres
   spécifiques) en dépend. La première conversion en anglais télécharge un petit complément
   (environ 15 Mo, connexion internet nécessaire une seule fois).
-- **Recadrer automatiquement les bordures sombres** : retire les bords noirs des pages
-  photographiées ou scannées.
-- **Sauvegarder les images avant/après nettoyage** : garde une image de chaque page avant et
+- **Retirer les bordures noires** : recadre automatiquement les pages photographiées ou
+  scannées.
+- **Garder les images avant/après nettoyage** : garde une image de chaque page avant et
   après effacement du texte, pour vérifier le résultat de près.
 - **Modèle de mise en page** : le document Word généré reprend la police et la mise en page
   (marges, taille de page) du fichier `template.docx`. Pour les changer, cliquez sur **Afficher
@@ -134,15 +135,18 @@ connexion internet, puis relancez la conversion. Le téléchargement reprend là
 arrêté.
 
 **Le texte obtenu est incohérent, tronqué ou plein de caractères bizarres** — relancez la
-conversion en laissant cochée **Forcer la reconnaissance par image (OCR)**.
+conversion en laissant activé **Lire le texte sur les images des pages**.
 
 **Les images gardent une bordure noire ou sont mal recadrées** — sur des pages photographiées
 de façon irrégulière (main ou reflet visible), l'application préfère ne pas recadrer plutôt
-que de mal recadrer. Retouchez l'image dans Word, ou décochez **Recadrer automatiquement**
-dans les Options avancées.
+que de mal recadrer. Retouchez l'image dans Word, ou désactivez **Retirer les bordures
+noires** dans « Plus de réglages ».
 
-**Le document Word est très lourd** — relancez avec une **Résolution des images** plus basse
-(par exemple 200) dans les Options avancées.
+**Le document Word est très lourd** — relancez avec une **Qualité des images** plus basse
+(par exemple « Bonne ») dans « Plus de réglages ».
+
+**« Afficher dans le dossier » n'ouvre rien** — l'application affiche alors l'emplacement
+exact du fichier : ouvrez ce dossier vous-même dans le Finder ou l'Explorateur.
 
 **L'application ne s'ouvre pas** — au premier lancement, patientez une trentaine de secondes
 (l'application est volumineuse). Sur Mac, vérifiez l'étape « Ouvrir quand même » de

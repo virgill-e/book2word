@@ -1,206 +1,437 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, file_badge %}
 {% block content %}
 
-{% if error %}
-  <div class="alert alert-error">{{ error }}</div>
-{% endif %}
-
 {% for job in running_jobs %}
-  <div class="alert alert-info running-job">
-    <span>Conversion en cours : « {{ job.pdf_name }} »</span>
-    <a class="btn btn-small btn-primary" href="{{ url_for('progress', job_id=job.id) }}">Voir la progression</a>
-  </div>
+  <a class="banner" href="{{ url_for('progress', job_id=job.id) }}">
+    <span class="pulse" aria-hidden="true"></span>
+    <span class="banner-text">
+      <strong>Conversion en cours</strong>
+      <span class="banner-file">{{ job.pdf_name }}</span>
+    </span>
+    <span class="banner-action">Suivre la progression {{ icon("arrow-right") }}</span>
+  </a>
 {% endfor %}
 
-<section class="card">
-  <h2>Convertir un livre</h2>
-  <form action="{{ url_for('convert') }}" method="post" enctype="multipart/form-data" autocomplete="off">
+{% if error %}
+  <div class="alert alert-error" role="alert">{{ icon("alert") }}<span>{{ error }}</span></div>
+{% endif %}
 
-    <div class="field">
-      <label for="book_type">Type de livre</label>
-      <select name="book_type" id="book_type">
-        <option value="mixed">Livre avec deux images et texte mélangé (album illustré)</option>
-        <option value="standard">Livre habituel (image à droite, texte à gauche)</option>
-      </select>
-    </div>
+<div class="intro">
+  <h1 class="page-title">Convertir un livre</h1>
+  <p class="lead">Chaque page du livre devient une image suivie de son texte, dans un document Word prêt à relire.</p>
+</div>
 
-    <div class="field">
-      <label for="existing_pdf">Fichier déjà importé</label>
-      <select name="existing_pdf" id="existing_pdf">
-        <option value="">— choisir —</option>
-        {% for f in inputs %}
-          <option value="{{ f.name }}">{{ f.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
+<form class="panel convert" id="convert-form" action="{{ url_for('convert') }}" method="post"
+      enctype="multipart/form-data" autocomplete="off" novalidate>
 
-    <div class="field-or">ou</div>
+  {# ---- 1. Livre ---------------------------------------------------------------------- #}
+  <section class="step" aria-labelledby="step1-title">
+    <h2 class="step-title" id="step1-title"><span class="step-num" aria-hidden="true">1</span>Choisissez le livre</h2>
 
-    <div class="field">
-      <label for="upload">Importer un nouveau PDF</label>
-      <input type="file" name="upload" id="upload" accept="application/pdf">
-    </div>
+    {# Champ fichier visuellement masqué mais focusable : la zone de dépôt est son <label>.
+       Le glisser-déposer est géré en JS sur toute la page (voir plus bas). #}
+    <input type="file" name="upload" id="upload" class="sr-only" accept="application/pdf,.pdf"
+           aria-describedby="book-error">
+    <label for="upload" class="dropzone" id="dropzone">
+      <span class="dropzone-icon">{{ icon("upload") }}</span>
+      <span class="dropzone-title">Glissez votre livre PDF ici</span>
+      <span class="dropzone-sub">ou <span class="link-like">cliquez pour le choisir</span> sur votre ordinateur</span>
+      <span class="dropzone-note">Votre fichier d'origine ne sera pas modifié.</span>
+    </label>
 
-    <div class="field checkbox-field">
-      <label>
-        <input type="checkbox" name="force_ocr" id="force_ocr" checked>
-        Forcer la reconnaissance par image (OCR) sur toutes les pages
-      </label>
-      <p class="hint">Décochez si le texte natif du PDF est déjà fiable (traitement plus rapide).</p>
-    </div>
-
-    <details class="advanced">
-      <summary>Options avancées</summary>
-
-      <div class="field">
-        <label for="dpi">Résolution des images (points par pouce)</label>
-        <input type="number" name="dpi" id="dpi" value="300" min="72" max="600">
-      </div>
-
-      <div class="field">
-        <label for="ocr_lang">Langue du livre</label>
-        <select name="ocr_lang" id="ocr_lang">
-          {% for code, name in ocr_languages.items() %}
-            <option value="{{ code }}" {% if code == 'fr' %}selected{% endif %}>{{ name }}</option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div class="field checkbox-field">
-        <label><input type="checkbox" name="auto_crop" id="auto_crop" checked> Recadrer automatiquement les bordures sombres</label>
-      </div>
-
-      <div class="field checkbox-field">
-        <label><input type="checkbox" name="debug" id="debug"> Sauvegarder les images avant/après nettoyage</label>
-        <p class="hint path-hint">
-          Enregistrées dans : {{ debug_dir }} (un sous-dossier par livre, remplacé à chaque nouvelle conversion).
-        </p>
-        {% if debug_size_mb > 0 %}
-          <div class="storage-row debug-storage">
-            <span class="hint">Images de vérification stockées : {{ debug_size_mb | format_mb }}</span>
-            {# Rattaché au formulaire #clear-debug-form placé hors du formulaire de conversion
-               (des <form> imbriqués sont invalides : le bouton lancerait une conversion). #}
-            <button type="submit" form="clear-debug-form" class="btn btn-small btn-danger">Supprimer ces images</button>
-          </div>
-        {% endif %}
-      </div>
-
-      <div class="field">
-        <label>Modèle de mise en page</label>
-        {% if has_template %}
-          <p class="hint">
-            <strong>{{ default_template_name }}</strong> : sa police et sa mise en page sont appliquées
-            automatiquement aux documents générés. Pour les changer, modifiez ce fichier dans Word
-            (ou remplacez-le par un autre document du même nom).
-          </p>
-          <p class="hint path-hint">{{ template_path }}</p>
-          <button type="button" class="btn btn-small btn-spaced" onclick="revealTemplate()">Afficher le modèle dans le dossier</button>
-        {% else %}
-          <p class="hint">
-            Aucun : police par défaut. Pour en utiliser un, placez un document Word nommé
-            <strong>{{ default_template_name }}</strong> dans le dossier ci-dessous.
-          </p>
-          <p class="hint path-hint">{{ template_dir }}</p>
-          <button type="button" class="btn btn-small btn-spaced" onclick="revealTemplate()">Ouvrir le dossier</button>
-        {% endif %}
-      </div>
-
-    </details>
-
-    <button type="submit" class="btn btn-primary">Convertir</button>
-  </form>
-  <form id="clear-debug-form" action="{{ url_for('clear', kind='debug') }}" method="post"
-        onsubmit="return confirm('Supprimer toutes les images de vérification ?\n\nLes documents Word ne sont pas concernés.');"></form>
-</section>
-
-<section class="card">
-  <h2>Fichiers importés</h2>
-  {% if inputs %}
-    <table class="table">
-      <thead>
-        <tr><th>Fichier</th><th>Taille</th><th></th></tr>
-      </thead>
-      <tbody>
-        {% for f in inputs %}
-        <tr>
-          <td>{{ f.name }}</td>
-          <td>{{ f.size_mb | format_mb }}</td>
-          <td class="actions">
-            <form action="{{ url_for('delete', kind='input', filename=f.name) }}" method="post" data-name="{{ f.name }}"
-                  onsubmit="return confirm('Supprimer « ' + this.dataset.name + ' » ?\n\nLes documents Word déjà générés à partir de ce fichier sont conservés.');">
-              <button type="submit" class="btn btn-small btn-danger">Supprimer</button>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    <div class="storage-row">
-      <span class="hint">
-        Copies conservées par l'application (vos fichiers d'origine ne sont pas touchés) :
-        {{ inputs_total_mb | format_mb }} au total.
+    <div class="chosen" id="chosen" hidden>
+      {{ file_badge("pdf") }}
+      <span class="chosen-text">
+        <span class="chosen-name" id="chosen-name"></span>
+        <span class="chosen-meta" id="chosen-meta"></span>
       </span>
-      {% if inputs | length > 1 %}
-        <form action="{{ url_for('clear', kind='inputs') }}" method="post"
-              onsubmit="return confirm('Supprimer tous les PDF importés ({{ inputs | length }} fichiers) ?\n\nVos fichiers d\'origine et les documents Word déjà générés sont conservés.');">
-          <button type="submit" class="btn btn-small btn-danger">Supprimer tous les PDF importés</button>
-        </form>
-      {% endif %}
+      <span class="chosen-actions">
+        <label for="upload" class="btn btn-secondary btn-small">Changer</label>
+        <button type="button" class="btn-icon" id="chosen-clear" aria-label="Retirer ce fichier">{{ icon("x") }}</button>
+      </span>
     </div>
-  {% else %}
-    <p class="hint">Aucun PDF importé pour le moment.</p>
-  {% endif %}
-</section>
 
-<section class="card">
-  <h2>Résultats</h2>
-  {% if outputs %}
-    <table class="table">
-      <thead>
-        <tr><th>Document</th><th>Taille</th><th></th></tr>
-      </thead>
-      <tbody>
-        {% for f in outputs %}
-        <tr>
-          <td>{{ f.name }}</td>
-          <td>{{ f.size_mb | format_mb }}</td>
-          <td class="actions">
-            <div class="actions-inner">
-              <button type="button" class="btn btn-small" data-name="{{ f.name }}" onclick="revealFile(this.dataset.name)">Afficher dans le dossier</button>
-              <form action="{{ url_for('delete', kind='output', filename=f.name) }}" method="post" data-name="{{ f.name }}"
-                    onsubmit="return confirm('Supprimer « ' + this.dataset.name + ' » ?');">
-                <button type="submit" class="btn btn-small btn-danger">Supprimer</button>
-              </form>
+    {% if inputs %}
+      <fieldset class="recent">
+        <legend class="recent-legend">ou reprenez un livre déjà importé</legend>
+        <div class="choice-list{% if inputs | length > 4 %} is-scrollable{% endif %}">
+          {% for f in inputs %}
+            <label class="choice">
+              <input type="radio" name="existing_pdf" value="{{ f.name }}" class="sr-only">
+              <span class="choice-body">
+                <span class="radio-dot" aria-hidden="true"></span>
+                {{ file_badge("pdf") }}
+                <span class="choice-text">
+                  <span class="choice-name">{{ f.name }}</span>
+                  <span class="choice-meta">Importé {{ f.mtime | format_date }} · {{ f.size_mb | format_mb }}</span>
+                </span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+    {% endif %}
+
+    <p class="field-error" id="book-error" role="alert" hidden></p>
+  </section>
+
+  {# ---- 2. Type ----------------------------------------------------------------------- #}
+  <section class="step" aria-labelledby="step2-title">
+    <h2 class="step-title" id="step2-title"><span class="step-num" aria-hidden="true">2</span>Quel type de livre&nbsp;?</h2>
+    <div class="type-grid" role="radiogroup" aria-labelledby="step2-title">
+      <label class="type-card">
+        <input type="radio" name="book_type" value="mixed" class="sr-only" checked>
+        <span class="type-body">
+          <svg class="type-art" viewBox="0 0 160 100" aria-hidden="true">
+            <rect class="art-page" x="8" y="12" width="72" height="76" rx="3"/>
+            <rect class="art-page" x="80" y="12" width="72" height="76" rx="3"/>
+            <rect class="art-sky" x="12" y="16" width="136" height="68" rx="2"/>
+            <circle class="art-sun" cx="116" cy="36" r="10"/>
+            <path class="art-hill" d="M12 70 Q48 48 84 64 T148 56 V84 H12 Z"/>
+            <rect class="art-text" x="20" y="24" width="44" height="4" rx="2"/>
+            <rect class="art-text" x="20" y="32" width="34" height="4" rx="2"/>
+            <rect class="art-text" x="92" y="72" width="44" height="4" rx="2"/>
+            <line class="art-spine" x1="80" y1="12" x2="80" y2="88"/>
+          </svg>
+          <span class="type-name">Album illustré</span>
+          <span class="type-desc">Le texte est imprimé sur les images. Il est effacé des images et recopié en dessous.</span>
+          <span class="type-check" aria-hidden="true">{{ icon("check") }}</span>
+        </span>
+      </label>
+      <label class="type-card">
+        <input type="radio" name="book_type" value="standard" class="sr-only">
+        <span class="type-body">
+          <svg class="type-art" viewBox="0 0 160 100" aria-hidden="true">
+            <rect class="art-page" x="8" y="12" width="72" height="76" rx="3"/>
+            <rect class="art-page" x="80" y="12" width="72" height="76" rx="3"/>
+            <rect class="art-text" x="18" y="26" width="52" height="4" rx="2"/>
+            <rect class="art-text" x="18" y="36" width="48" height="4" rx="2"/>
+            <rect class="art-text" x="18" y="46" width="52" height="4" rx="2"/>
+            <rect class="art-text" x="18" y="56" width="40" height="4" rx="2"/>
+            <rect class="art-text" x="18" y="66" width="46" height="4" rx="2"/>
+            <rect class="art-sky" x="86" y="18" width="60" height="64" rx="2"/>
+            <circle class="art-sun" cx="122" cy="38" r="9"/>
+            <path class="art-hill" d="M86 68 Q104 54 122 64 T146 60 V82 H86 Z"/>
+            <line class="art-spine" x1="80" y1="12" x2="80" y2="88"/>
+          </svg>
+          <span class="type-name">Livre classique</span>
+          <span class="type-desc">Le texte est à gauche, l'image à droite. L'image est gardée, le texte est recopié.</span>
+          <span class="type-check" aria-hidden="true">{{ icon("check") }}</span>
+        </span>
+      </label>
+    </div>
+  </section>
+
+  {# ---- 3. Options -------------------------------------------------------------------- #}
+  <section class="step" aria-labelledby="step3-title">
+    <h2 class="step-title" id="step3-title"><span class="step-num" aria-hidden="true">3</span>Réglages</h2>
+
+    <label class="switch-row">
+      <span class="switch-text">
+        <span class="switch-label">Lire le texte sur les images des pages <span class="tag">Recommandé</span></span>
+        <span class="switch-hint">Indispensable pour un livre scanné ou photographié. Si le PDF a été créé sur ordinateur, vous pouvez désactiver ce réglage : la conversion sera beaucoup plus rapide.</span>
+      </span>
+      <input type="checkbox" role="switch" name="force_ocr" id="force_ocr" class="switch" checked>
+    </label>
+
+    <details class="more" id="more-options">
+      <summary>{{ icon("sliders") }}<span>Plus de réglages</span>{{ icon("chevron-down", "more-chevron") }}</summary>
+      <div class="more-body">
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="ocr_lang">Langue du livre</label>
+            <select name="ocr_lang" id="ocr_lang">
+              {% for code, name in ocr_languages.items() %}
+                <option value="{{ code }}" {% if code == 'fr' %}selected{% endif %}>{{ name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="dpi">Qualité des images</label>
+            <select name="dpi" id="dpi">
+              <option value="150">Légère — document plus petit</option>
+              <option value="200">Bonne</option>
+              <option value="300" selected>Haute (recommandée)</option>
+              <option value="400">Très haute — document plus lourd</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="switch-row">
+          <span class="switch-text">
+            <span class="switch-label">Retirer les bordures noires</span>
+            <span class="switch-hint">Recadre automatiquement les pages scannées ou photographiées.</span>
+          </span>
+          <input type="checkbox" role="switch" name="auto_crop" id="auto_crop" class="switch" checked>
+        </label>
+
+        <label class="switch-row">
+          <span class="switch-text">
+            <span class="switch-label">Garder les images avant/après nettoyage</span>
+            <span class="switch-hint">Pour vérifier de près l'effacement du texte. Enregistrées dans un sous-dossier par livre, remplacé à chaque conversion :</span>
+            <span class="path">{{ debug_dir }}</span>
+          </span>
+          <input type="checkbox" role="switch" name="debug" id="debug" class="switch">
+        </label>
+
+        <div class="template-box">
+          <div class="template-head">
+            {{ file_badge("word") }}
+            <div>
+              <p class="template-title">Modèle de mise en page</p>
+              {% if has_template %}
+                <p class="switch-hint">Les documents générés reprennent la police et les marges de <strong>{{ default_template_name }}</strong>. Pour les changer, ouvrez ce fichier dans Word, modifiez-le puis enregistrez.</p>
+              {% else %}
+                <p class="switch-hint">Aucun modèle : police par défaut. Pour en utiliser un, placez un document Word nommé <strong>{{ default_template_name }}</strong> dans ce dossier.</p>
+              {% endif %}
+              <p class="path">{{ template_path if has_template else template_dir }}</p>
             </div>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    <p class="hint path-hint">Enregistrés dans : {{ output_dir }}</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-small" data-path="{{ template_path if has_template else template_dir }}"
+                  onclick="revealPath('/reveal-template', this.dataset.path)">
+            {{ icon("folder") }}<span>{{ "Afficher le modèle dans le dossier" if has_template else "Ouvrir le dossier" }}</span>
+          </button>
+        </div>
+
+      </div>
+    </details>
+  </section>
+
+  <div class="submit-row">
+    <button type="submit" class="btn btn-primary btn-large" id="convert-btn">
+      <span class="btn-spinner" aria-hidden="true"></span>
+      <span id="convert-label">Convertir le livre</span>
+      {{ icon("arrow-right", "convert-arrow") }}
+    </button>
+    <p class="submit-note">Comptez plusieurs minutes. Vous pourrez suivre l'avancement page par page.</p>
+  </div>
+</form>
+
+{# ---- Résultats --------------------------------------------------------------------- #}
+<section class="panel" aria-labelledby="results-title">
+  <div class="panel-head">
+    <h2 class="panel-title" id="results-title">Mes documents Word</h2>
+    {% if outputs %}<span class="count">{{ outputs | length }}</span>{% endif %}
+  </div>
+  {% if outputs %}
+    <ul class="file-list">
+      {% for f in outputs %}
+        <li class="file-row">
+          {{ file_badge("word") }}
+          <span class="file-text">
+            <span class="file-name">{{ f.name }}</span>
+            <span class="file-meta">Créé {{ f.mtime | format_date }} · {{ f.size_mb | format_mb }}</span>
+          </span>
+          <span class="file-actions">
+            <button type="button" class="btn btn-secondary btn-small" data-name="{{ f.name }}" data-path="{{ f.path }}"
+                    onclick="revealPath('/reveal/' + encodeURIComponent(this.dataset.name), this.dataset.path)">
+              {{ icon("folder") }}<span>Afficher dans le dossier</span>
+            </button>
+            <form action="{{ url_for('delete', kind='output', filename=f.name) }}" method="post"
+                  data-name="{{ f.name }}" data-confirm="Supprimer « {name} » ?"
+                  data-confirm-detail="Le document Word sera définitivement supprimé de votre ordinateur.">
+              <button type="submit" class="btn-icon btn-icon-danger" aria-label="Supprimer {{ f.name }}" title="Supprimer">{{ icon("trash") }}</button>
+            </form>
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="panel-foot">{{ icon("folder") }}<span>Enregistrés dans <span class="path-inline">{{ output_dir }}</span></span></p>
   {% else %}
-    <p class="hint">Aucun document généré pour le moment.</p>
+    <div class="empty">
+      {{ file_badge("word") }}
+      <p>Vos documents Word apparaîtront ici après votre première conversion.</p>
+    </div>
   {% endif %}
 </section>
 
+{# ---- Espace disque ----------------------------------------------------------------- #}
+{% if inputs or debug_size_mb > 0 %}
+<details class="panel housekeeping">
+  <summary>
+    {{ icon("drive") }}
+    <span class="housekeeping-label">
+      <span class="housekeeping-title">Faire de la place</span>
+      <span class="housekeeping-size">{{ (inputs_total_mb + debug_size_mb) | format_mb }} utilisés</span>
+    </span>
+    {{ icon("chevron-down", "more-chevron") }}
+  </summary>
+  <div class="housekeeping-body">
+    <p class="switch-hint">Copies gardées par l'application. Vos fichiers d'origine et vos documents Word ne sont jamais concernés.</p>
+
+    {% if inputs %}
+      <div class="hk-head">
+        <h3 class="hk-title">PDF importés <span class="hk-size">{{ inputs_total_mb | format_mb }}</span></h3>
+        {% if inputs | length > 1 %}
+          <form action="{{ url_for('clear', kind='inputs') }}" method="post"
+                data-confirm="Supprimer les {{ inputs | length }} PDF importés ?"
+                data-confirm-detail="Vos fichiers d'origine et les documents Word déjà générés sont conservés."
+                data-confirm-ok="Tout supprimer">
+            <button type="submit" class="btn btn-danger-outline btn-small">Tout supprimer</button>
+          </form>
+        {% endif %}
+      </div>
+      <ul class="file-list file-list-compact">
+        {% for f in inputs %}
+          <li class="file-row">
+            {{ file_badge("pdf") }}
+            <span class="file-text">
+              <span class="file-name">{{ f.name }}</span>
+              <span class="file-meta">{{ f.size_mb | format_mb }}</span>
+            </span>
+            <span class="file-actions">
+              <form action="{{ url_for('delete', kind='input', filename=f.name) }}" method="post"
+                    data-name="{{ f.name }}" data-confirm="Supprimer « {name} » ?"
+                    data-confirm-detail="Seule la copie gardée par l'application est supprimée. Les documents Word déjà générés sont conservés.">
+                <button type="submit" class="btn-icon btn-icon-danger" aria-label="Supprimer {{ f.name }}" title="Supprimer">{{ icon("trash") }}</button>
+              </form>
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% if debug_size_mb > 0 %}
+      <div class="hk-head hk-debug">
+        <div>
+          <h3 class="hk-title">Images de vérification <span class="hk-size">{{ debug_size_mb | format_mb }}</span></h3>
+          <p class="path">{{ debug_dir }}</p>
+        </div>
+        <form action="{{ url_for('clear', kind='debug') }}" method="post"
+              data-confirm="Supprimer toutes les images de vérification ?"
+              data-confirm-detail="Les documents Word ne sont pas concernés.">
+          <button type="submit" class="btn btn-danger-outline btn-small">Supprimer ces images</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</details>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
 <script>
-function revealFile(name) {
-  fetch(`/reveal/${encodeURIComponent(name)}`, {method: 'POST'});
-}
+(function () {
+  const form = document.getElementById('convert-form');
+  const upload = document.getElementById('upload');
+  const dropzone = document.getElementById('dropzone');
+  const chosen = document.getElementById('chosen');
+  const errorEl = document.getElementById('book-error');
+  const radios = Array.from(document.querySelectorAll('input[name="existing_pdf"]'));
+  const button = document.getElementById('convert-btn');
 
-function revealTemplate() {
-  fetch('/reveal-template', {method: 'POST'});
-}
+  function formatMb(bytes) {
+    return (bytes / (1024 * 1024)).toFixed(1).replace('.', ',') + ' Mo';
+  }
 
-// Certains navigateurs restaurent l'état des cases à cocher depuis leur cache de navigation
-// (bouton précédent) au lieu de repartir des valeurs par défaut de la page — on les remet
-// explicitement à leur valeur par défaut à chaque affichage de la page pour éviter la surprise.
-window.addEventListener('pageshow', function () {
-  document.getElementById('force_ocr').checked = true;
-  document.getElementById('auto_crop').checked = true;
-  document.getElementById('debug').checked = false;
-  document.getElementById('ocr_lang').value = 'fr';
-});
+  function showError(message) {
+    errorEl.textContent = message;
+    errorEl.hidden = !message;
+  }
+
+  function isPdf(file) {
+    return file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+  }
+
+  // Un seul livre à la fois : fichier importé OU livre déjà présent (le serveur privilégie
+  // le fichier importé, on garde donc l'affichage cohérent avec ce qui sera converti).
+  function render() {
+    const file = upload.files && upload.files[0];
+    dropzone.hidden = !!file;
+    chosen.hidden = !file;
+    if (file) {
+      document.getElementById('chosen-name').textContent = file.name;
+      document.getElementById('chosen-meta').textContent = 'Nouveau fichier · ' + formatMb(file.size);
+    }
+  }
+
+  upload.addEventListener('change', function () {
+    const file = upload.files[0];
+    if (file && !isPdf(file)) {
+      upload.value = '';
+      showError('« ' + file.name + ' » n\'est pas un fichier PDF. Choisissez un fichier qui se termine par .pdf.');
+    } else if (file) {
+      radios.forEach(r => { r.checked = false; });
+      showError('');
+    }
+    render();
+  });
+
+  radios.forEach(r => r.addEventListener('change', function () {
+    upload.value = '';
+    showError('');
+    render();
+  }));
+
+  document.getElementById('chosen-clear').addEventListener('click', function () {
+    upload.value = '';
+    render();
+    upload.focus();
+  });
+
+  // Glisser-déposer n'importe où sur la page : sans ça, lâcher le PDF à côté de la zone
+  // ouvrirait le fichier dans le navigateur et ferait perdre la page.
+  let dragDepth = 0;
+  window.addEventListener('dragenter', e => {
+    if (!e.dataTransfer || !Array.from(e.dataTransfer.types).includes('Files')) return;
+    dragDepth++;
+    document.body.classList.add('is-dragging');
+  });
+  window.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) document.body.classList.remove('is-dragging');
+  });
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => {
+    e.preventDefault();
+    dragDepth = 0;
+    document.body.classList.remove('is-dragging');
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if (!files || !files.length) return;
+    try {
+      upload.files = files;
+    } catch (err) {
+      showError('Le glisser-déposer ne fonctionne pas dans ce navigateur : cliquez sur la zone pour choisir le fichier.');
+      return;
+    }
+    upload.dispatchEvent(new Event('change'));
+    document.getElementById('step1-title').scrollIntoView({behavior: 'smooth', block: 'start'});
+  });
+
+  form.addEventListener('submit', function (event) {
+    const hasFile = upload.files && upload.files.length > 0;
+    const hasExisting = radios.some(r => r.checked);
+    if (!hasFile && !hasExisting) {
+      event.preventDefault();
+      showError(radios.length
+        ? 'Choisissez d\'abord un livre : importez un PDF ou sélectionnez un livre déjà importé.'
+        : 'Choisissez d\'abord un livre PDF.');
+      errorEl.scrollIntoView({behavior: 'smooth', block: 'center'});
+      return;
+    }
+    // Empêche un double envoi pendant l'import d'un gros PDF (deux conversions identiques).
+    button.disabled = true;
+    button.classList.add('is-loading');
+    document.getElementById('convert-label').textContent = hasFile ? 'Envoi du livre…' : 'Démarrage…';
+  });
+
+  // Certains navigateurs restaurent l'état du formulaire depuis leur cache de navigation
+  // (bouton précédent) au lieu de repartir des valeurs par défaut : on les remet
+  // explicitement à chaque affichage pour éviter la surprise.
+  window.addEventListener('pageshow', function () {
+    document.getElementById('force_ocr').checked = true;
+    document.getElementById('auto_crop').checked = true;
+    document.getElementById('debug').checked = false;
+    document.getElementById('ocr_lang').value = 'fr';
+    document.getElementById('dpi').value = '300';
+    button.disabled = false;
+    button.classList.remove('is-loading');
+    document.getElementById('convert-label').textContent = 'Convertir le livre';
+    render();
+  });
+})();
 </script>
-
 {% endblock %}

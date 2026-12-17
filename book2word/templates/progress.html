@@ -1,78 +1,190 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, file_badge %}
+{% block title %}Conversion — book2word{% endblock %}
 {% block content %}
 
-<section class="card">
-  <h2>Conversion de « {{ pdf_name }} »</h2>
+<a class="back-link" href="{{ url_for('index') }}">{{ icon("arrow-left") }}<span>Accueil</span></a>
 
+<section class="panel progress-panel" aria-live="polite">
+
+  {# ---- En cours ---------------------------------------------------------------------- #}
   <div id="running-block">
-    <p class="hint" id="status-text">Démarrage…</p>
-    <div class="progress-outer">
-      <div class="progress-inner" id="progress-bar" style="width: 0%"></div>
+    <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Conversion en cours</p>
+    <h1 class="book-title">{{ pdf_name }}</h1>
+
+    <p class="big-status" id="status-main">Démarrage…</p>
+    <div class="progress" id="progress" role="progressbar" aria-label="Avancement de la conversion"
+         aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-fill" id="progress-bar"></div>
     </div>
-    <p class="hint hidden" id="download-hint">
-      Première utilisation : l'application télécharge son moteur de reconnaissance de texte
-      (environ 90 Mo, une seule fois). Cela peut prendre quelques minutes selon votre connexion
+    <p class="status-sub" id="status-sub"></p>
+
+    <ol class="stages" aria-label="Étapes">
+      <li data-stage="prepare"><span class="stage-dot">{{ icon("check") }}</span><span>Préparation</span></li>
+      <li data-stage="pages"><span class="stage-dot">{{ icon("check") }}</span><span>Lecture des pages</span></li>
+      <li data-stage="docx"><span class="stage-dot">{{ icon("check") }}</span><span>Création du document</span></li>
+    </ol>
+
+    <div class="callout callout-info" id="download-hint" hidden>
+      {{ icon("info") }}
+      <p>Première utilisation : l'application télécharge son moteur de reconnaissance de texte
+      (environ 90&nbsp;Mo, une seule fois). Cela peut prendre quelques minutes selon votre connexion
       internet. Si l'application est fermée entre-temps, le téléchargement reprendra là où il
-      s'était arrêté.
-    </p>
+      s'était arrêté.</p>
+    </div>
+
+    <p class="reassure">{{ icon("info") }}<span>Vous pouvez faire autre chose en attendant : la conversion continue même si vous fermez cet onglet. Ne quittez simplement pas l'application.</span></p>
   </div>
 
-  <div id="done-block" class="hidden">
-    <div class="alert alert-success">Conversion terminée.</div>
-    <dl class="summary">
-      <dt>Document</dt>
-      <dd><span class="file-name" id="output-name"></span><span class="file-dir" id="output-dir"></span></dd>
-      <dt>Pages traitées</dt>
-      <dd id="n-pages"></dd>
-      <dt>Pages à vérifier</dt>
-      <dd id="pages-check"></dd>
-    </dl>
+  {# ---- Terminé ----------------------------------------------------------------------- #}
+  <div id="done-block" hidden>
+    <div class="result-head">
+      <span class="result-icon result-icon-success">{{ icon("check") }}</span>
+      <div>
+        <h1 class="result-title">Votre document est prêt</h1>
+        <p class="result-sub" id="n-pages"></p>
+      </div>
+    </div>
+
+    <div class="doc-card">
+      {{ file_badge("word") }}
+      <span class="file-text">
+        <span class="file-name" id="output-name"></span>
+        <span class="path" id="output-dir"></span>
+      </span>
+    </div>
+
+    <div class="callout callout-warning" id="pages-check" hidden>
+      {{ icon("alert") }}
+      <div>
+        <p class="callout-title" id="pages-check-title"></p>
+        <p id="pages-check-text"></p>
+      </div>
+    </div>
+    <p class="all-good" id="pages-ok" hidden>{{ icon("check-circle") }}<span>Aucune page ne demande de vérification particulière.</span></p>
+
     <div class="actions-row">
-      <button type="button" id="reveal-btn" class="btn btn-primary">Afficher dans le dossier</button>
-      <a class="btn" href="{{ url_for('index') }}">Retour à l'accueil</a>
+      <button type="button" id="reveal-btn" class="btn btn-primary btn-large">{{ icon("folder") }}<span>Afficher dans le dossier</span></button>
+      <a class="btn btn-secondary btn-large" href="{{ url_for('index') }}">Convertir un autre livre</a>
     </div>
   </div>
 
-  <div id="error-block" class="hidden">
-    <div class="alert alert-error">Une erreur est survenue : <span id="error-text"></span></div>
-    <a class="btn" href="{{ url_for('index') }}">Retour à l'accueil</a>
+  {# ---- Erreur ------------------------------------------------------------------------ #}
+  <div id="error-block" hidden>
+    <div class="result-head">
+      <span class="result-icon result-icon-error">{{ icon("alert") }}</span>
+      <div>
+        <h1 class="result-title">La conversion n'a pas abouti</h1>
+        <p class="result-sub">{{ pdf_name }}</p>
+      </div>
+    </div>
+    <div class="error-detail">
+      <p class="error-detail-label">Message de l'application</p>
+      <p id="error-text"></p>
+    </div>
+    <p class="switch-hint">Réessayez la conversion. Si le problème revient, transmettez le fichier
+      <strong>.log</strong> portant le nom du livre (dans le dossier des documents Word) à la personne
+      qui s'occupe de l'outil : il contient le détail technique.</p>
+    <div class="actions-row">
+      <a class="btn btn-primary btn-large" href="{{ url_for('index') }}">{{ icon("arrow-left") }}<span>Revenir à l'accueil</span></a>
+    </div>
   </div>
 </section>
 
+{% endblock %}
+
+{% block scripts %}
 <script>
 const jobId = {{ job_id | tojson }};
+const pdfName = {{ pdf_name | tojson }};
+const STAGE_ORDER = ['prepare', 'pages', 'docx'];
 
 function toMb(bytes) {
   return Math.round(bytes / (1024 * 1024));
 }
 
+// pct null = durée inconnue (barre animée sans pourcentage).
 function runningState(job) {
   if (job.stage === 'ocr_download' && job.download) {
     const {done, total} = job.download;
     return {
-      pct: total ? Math.round((done / total) * 100) : 0,
-      text: total
-        ? `Téléchargement du moteur de reconnaissance de texte : ${toMb(done)} / ${toMb(total)} Mo…`
-        : `Téléchargement du moteur de reconnaissance de texte : ${toMb(done)} Mo…`,
+      stage: 'prepare',
+      pct: total ? Math.round((done / total) * 100) : null,
+      main: 'Téléchargement du moteur de reconnaissance de texte',
+      sub: total ? `${toMb(done)} Mo sur ${toMb(total)} Mo` : `${toMb(done)} Mo`,
     };
   }
   if (job.stage === 'ocr_loading') {
-    return {pct: 0, text: 'Chargement du moteur de reconnaissance de texte…'};
+    return {stage: 'prepare', pct: null, main: 'Préparation de la lecture du texte…', sub: ''};
   }
   if (job.stage === 'pages') {
     const total = job.total_pages || 0;
     const current = job.current_page || 0;
     if (!total) {
-      return {pct: 0, text: 'Ouverture du PDF…'};
+      return {stage: 'prepare', pct: null, main: 'Ouverture du livre…', sub: ''};
     }
     const pct = Math.round((current / total) * 100);
     if (current >= total) {
-      return {pct, text: 'Création du document Word…'};
+      return {stage: 'docx', pct: 100, main: 'Création du document Word…', sub: `${total} pages lues`};
     }
     // Pas d'estimation du temps restant : la durée par page dépend trop de l'ordinateur.
-    return {pct, text: `Page ${current + 1}/${total} en cours…`};
+    return {stage: 'pages', pct, main: `Page ${current + 1} sur ${total}`, sub: `${pct} % terminé`};
   }
-  return {pct: 0, text: 'Démarrage…'};
+  return {stage: 'prepare', pct: null, main: 'Démarrage…', sub: ''};
+}
+
+function renderRunning(job) {
+  const state = runningState(job);
+  const bar = document.getElementById('progress');
+  bar.classList.toggle('is-indeterminate', state.pct === null);
+  document.getElementById('progress-bar').style.width = (state.pct === null ? 100 : state.pct) + '%';
+  if (state.pct === null) bar.removeAttribute('aria-valuenow');
+  else bar.setAttribute('aria-valuenow', state.pct);
+  document.getElementById('status-main').textContent = state.main;
+  document.getElementById('status-sub').textContent = state.sub;
+  document.getElementById('download-hint').hidden = job.stage !== 'ocr_download';
+
+  const idx = STAGE_ORDER.indexOf(state.stage);
+  document.querySelectorAll('.stages li').forEach(li => {
+    const i = STAGE_ORDER.indexOf(li.dataset.stage);
+    li.classList.toggle('is-done', i < idx);
+    li.classList.toggle('is-current', i === idx);
+    if (i === idx) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  });
+  // Avancement visible dans l'onglet, même quand l'utilisateur fait autre chose.
+  document.title = (state.pct === null ? '' : state.pct + ' % · ') + pdfName + ' — book2word';
+}
+
+function renderDone(report) {
+  document.getElementById('running-block').hidden = true;
+  document.getElementById('done-block').hidden = false;
+  document.title = 'Terminé · ' + pdfName + ' — book2word';
+
+  const n = report.n_pages;
+  document.getElementById('n-pages').textContent = `${n} page${n > 1 ? 's' : ''} convertie${n > 1 ? 's' : ''}`;
+  document.getElementById('output-name').textContent = report.output_name;
+  document.getElementById('output-dir').textContent =
+    report.output_path.slice(0, report.output_path.length - report.output_name.length);
+
+  const toCheck = report.pages_to_check;
+  document.getElementById('pages-check').hidden = !toCheck.length;
+  document.getElementById('pages-ok').hidden = !!toCheck.length;
+  if (toCheck.length) {
+    const many = toCheck.length > 1;
+    document.getElementById('pages-check-title').textContent =
+      many ? `${toCheck.length} pages à vérifier : ${toCheck.join(', ')}` : `Page ${toCheck[0]} à vérifier`;
+    document.getElementById('pages-check-text').textContent =
+      `L'effacement du texte sur ${many ? 'ces images' : 'cette image'} n'est pas certain. Regardez ${many ? 'ces pages' : 'cette page'} en particulier dans Word.`;
+  }
+  document.getElementById('reveal-btn').onclick = () =>
+    revealPath(`/reveal/${encodeURIComponent(report.output_name)}`, report.output_path);
+}
+
+function renderError(message) {
+  document.getElementById('running-block').hidden = true;
+  document.getElementById('error-block').hidden = false;
+  document.getElementById('error-text').textContent = message;
+  document.title = 'Erreur · ' + pdfName + ' — book2word';
 }
 
 function poll() {
@@ -80,36 +192,19 @@ function poll() {
     .then(r => r.json())
     .then(job => {
       if (job.status === 'running') {
-        const state = runningState(job);
-        document.getElementById('progress-bar').style.width = state.pct + '%';
-        document.getElementById('status-text').textContent = state.text;
-        document.getElementById('download-hint').classList.toggle('hidden', job.stage !== 'ocr_download');
+        renderRunning(job);
         setTimeout(poll, 1000);
       } else if (job.status === 'done') {
-        document.getElementById('running-block').classList.add('hidden');
-        document.getElementById('done-block').classList.remove('hidden');
-        document.getElementById('n-pages').textContent = job.report.n_pages;
-        const toCheck = job.report.pages_to_check;
-        document.getElementById('pages-check').textContent =
-          toCheck.length
-            ? `${toCheck.join(', ')} (nettoyage de l'image à contrôler)`
-            : 'aucune';
-        const outputPath = job.report.output_path;
-        document.getElementById('output-name').textContent = job.report.output_name;
-        document.getElementById('output-dir').textContent =
-          outputPath.slice(0, outputPath.length - job.report.output_name.length);
-        document.getElementById('reveal-btn').onclick = () => {
-          fetch(`/reveal/${encodeURIComponent(job.report.output_name)}`, {method: 'POST'});
-        };
+        renderDone(job.report);
       } else if (job.status === 'error') {
-        document.getElementById('running-block').classList.add('hidden');
-        document.getElementById('error-block').classList.remove('hidden');
-        document.getElementById('error-text').textContent = job.error;
+        renderError(job.error);
+      } else {
+        // Job inconnu (application relancée entre-temps) : rien à suivre.
+        renderError('Cette conversion n\'existe plus : l\'application a probablement été relancée. Relancez la conversion depuis l\'accueil.');
       }
     })
     .catch(() => setTimeout(poll, 2000));  // erreur réseau passagère : ne jamais figer la page
 }
 poll();
 </script>
-
 {% endblock %}

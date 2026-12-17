@@ -15,6 +15,7 @@ import time
 import unicodedata
 import uuid
 import webbrowser
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from flask import Flask, jsonify, redirect, render_template, request, url_for
@@ -176,6 +177,17 @@ def _dir_size_mb(directory: str) -> float:
     return round(total / (1024 * 1024), 1)
 
 
+def _format_date(timestamp: float) -> str:
+    """Date lisible pour les listes de fichiers : "aujourd'hui à 14:32", "hier à …", "le 08/12/2026"."""
+    moment = datetime.fromtimestamp(timestamp)
+    today = date.today()
+    if moment.date() == today:
+        return f"aujourd'hui à {moment:%H:%M}"
+    if moment.date() == today - timedelta(days=1):
+        return f"hier à {moment:%H:%M}"
+    return f"le {moment:%d/%m/%Y}"
+
+
 def _list_inputs():
     return _list_dir_entries(INPUT_DIR, ".pdf")
 
@@ -232,6 +244,7 @@ def create_app() -> Flask:
     )
     app.config["TEMPLATES_AUTO_RELOAD"] = True
     app.add_template_filter(lambda size_mb: f"{size_mb:.1f} Mo".replace(".", ","), "format_mb")
+    app.add_template_filter(_format_date, "format_date")
     ensure_user_data_dirs()
 
     @app.before_request

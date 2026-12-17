@@ -1,29 +1,138 @@
+{% from "_macros.html" import icon %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>book2word</title>
+  <title>{% block title %}book2word{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
 </head>
 <body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
   <header class="topbar">
     <div class="topbar-inner">
-      <span class="logo"><img src="{{ url_for('static', filename='favicon.png') }}" alt="" class="logo-icon">book2word</span>
-      <span class="tagline">Livre PDF → document Word</span>
-      <form action="{{ url_for('shutdown') }}" method="post" class="quit-form" id="quit-form">
-        <button type="submit" class="btn-quit">Quitter l'application</button>
+      <a class="brand" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='favicon.png') }}" alt="" class="brand-icon">
+        <span class="brand-text">
+          <span class="brand-name">book2word</span>
+          <span class="brand-tagline">Livre PDF → document Word</span>
+        </span>
+      </a>
+      <form action="{{ url_for('shutdown') }}" method="post" id="quit-form">
+        <button type="submit" class="btn btn-ghost btn-quit">{{ icon("power") }}<span>Quitter l'application</span></button>
       </form>
     </div>
   </header>
-  <main class="container">
+
+  <main class="container" id="main">
     {% block content %}{% endblock %}
   </main>
+
   <footer class="footer">
-    <div class="footer-inner">Application locale — rien n'est envoyé sur internet.</div>
+    {{ icon("lock") }}
+    <span>Tout reste sur votre ordinateur : rien n'est envoyé sur internet.</span>
   </footer>
+
+  {# Fenêtre de confirmation commune (suppression, quitter) : plus lisible que confirm() du
+     navigateur, et le bouton "Annuler" a le focus par défaut pour éviter une suppression par
+     un simple appui sur Entrée. #}
+  <dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog">
+      <h2 class="dialog-title" id="confirm-title"></h2>
+      <p class="dialog-message" id="confirm-message"></p>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Annuler</button>
+        <button type="submit" value="ok" class="btn btn-danger" id="confirm-ok">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span class="toast-icon" id="toast-icon"></span>
+    <div class="toast-body">
+      <p class="toast-text" id="toast-text"></p>
+      <p class="toast-path" id="toast-path" hidden></p>
+    </div>
+    <button type="button" class="toast-close" id="toast-close" aria-label="Fermer le message">{{ icon("x") }}</button>
+  </div>
+
+  <template id="icon-check">{{ icon("check-circle") }}</template>
+  <template id="icon-alert">{{ icon("alert") }}</template>
+
   <script>
+  /* ---- Confirmation ------------------------------------------------------------------ */
+  // Retourne une promesse résolue à true si l'utilisateur confirme. Repli sur confirm() pour
+  // un navigateur trop ancien pour <dialog>.
+  function askConfirm({title, message = '', okLabel = 'Confirmer', danger = true}) {
+    const dialog = document.getElementById('confirm-dialog');
+    if (typeof dialog.showModal !== 'function') {
+      return Promise.resolve(window.confirm(message ? `${title}\n\n${message}` : title));
+    }
+    document.getElementById('confirm-title').textContent = title;
+    const msg = document.getElementById('confirm-message');
+    msg.textContent = message;
+    msg.hidden = !message;
+    const ok = document.getElementById('confirm-ok');
+    ok.textContent = okLabel;
+    ok.className = 'btn ' + (danger ? 'btn-danger' : 'btn-primary');
+    dialog.returnValue = '';
+    dialog.showModal();
+    return new Promise(resolve => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), {once: true});
+    });
+  }
+
+  // Tout <form data-confirm="..."> demande confirmation avant envoi. "{name}" est remplacé
+  // par data-name (texte inséré via textContent : aucune injection possible).
+  document.addEventListener('submit', function (event) {
+    const form = event.target;
+    if (!form.dataset || !form.dataset.confirm) return;
+    event.preventDefault();
+    const name = form.dataset.name || '';
+    askConfirm({
+      title: form.dataset.confirm.replace('{name}', name),
+      message: (form.dataset.confirmDetail || '').replace('{name}', name),
+      okLabel: form.dataset.confirmOk || 'Supprimer',
+    }).then(ok => { if (ok) form.submit(); });
+  });
+
+  /* ---- Message temporaire ------------------------------------------------------------ */
+  let toastTimer = null;
+  function showToast(text, {path = '', kind = 'success', sticky = false} = {}) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toast-text').textContent = text;
+    const pathEl = document.getElementById('toast-path');
+    pathEl.textContent = path;
+    pathEl.hidden = !path;
+    document.getElementById('toast-icon').innerHTML =
+      document.getElementById(kind === 'success' ? 'icon-check' : 'icon-alert').innerHTML;
+    toast.className = 'toast toast-' + kind;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    if (!sticky) toastTimer = setTimeout(() => { toast.hidden = true; }, 4000);
+  }
+  document.getElementById('toast-close').addEventListener('click', () => {
+    document.getElementById('toast').hidden = true;
+  });
+
+  // Ouvre le Finder/l'Explorateur sur un fichier. Si la commande native échoue, le chemin
+  // complet est affiché pour que l'utilisateur puisse le retrouver lui-même.
+  function revealPath(url, fallbackPath) {
+    fetch(url, {method: 'POST'})
+      .then(r => r.json().catch(() => ({})).then(data => ({ok: r.ok && data.ok, path: data.path})))
+      .catch(() => ({ok: false}))
+      .then(({ok, path}) => {
+        if (ok) {
+          showToast('Le dossier s\'ouvre dans une nouvelle fenêtre.');
+        } else {
+          showToast('Le dossier n\'a pas pu s\'ouvrir automatiquement. Le fichier se trouve ici :',
+                    {path: path || fallbackPath || '', kind: 'warning', sticky: true});
+        }
+      });
+  }
+
+  /* ---- Quitter ----------------------------------------------------------------------- */
   // Vérifie au moment du clic (pas au chargement de la page) si une conversion tourne :
   // quitter l'interromprait et le travail serait perdu.
   document.getElementById('quit-form').addEventListener('submit', function (event) {
@@ -33,13 +142,12 @@
       .then(r => r.json())
       .then(data => data.running.length > 0)
       .catch(() => false)
-      .then(running => {
-        const message = running
-          ? 'Une conversion est en cours : elle sera interrompue et perdue.\n\nFermer book2word quand même ?'
-          : 'Fermer book2word ?';
-        if (confirm(message)) form.submit();
-      });
+      .then(running => askConfirm(running
+        ? {title: 'Une conversion est en cours', message: 'Si vous quittez maintenant, elle sera interrompue et perdue.', okLabel: 'Quitter quand même'}
+        : {title: 'Fermer book2word ?', message: 'Vous pourrez le relancer à tout moment en double-cliquant sur l\'application.', okLabel: 'Quitter', danger: false}))
+      .then(ok => { if (ok) form.submit(); });
   });
   </script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

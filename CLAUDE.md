@@ -21,7 +21,7 @@ book2word/
   ui.py                 présentation console (rich) : assistant interactif + rendu classique
   web.py                interface web locale (Flask, 127.0.0.1 uniquement) : mêmes options,
                         pilotées par formulaire ; jobs de conversion en thread + polling JSON
-  templates/, static/   pages HTML et CSS de l'interface web
+  templates/, static/   pages HTML et CSS de l'interface web (_macros.html : icônes SVG inline)
   text_extract.py       extraction texte natif (PyMuPDF) + fallback OCR (EasyOCR)
   image_clean.py        rasterisation page, recadrage auto, suppression du texte sur l'image
   docx_builder.py       construction du .docx (image + texte, page par page)
@@ -59,15 +59,32 @@ Choix d'interface pour un public non technique (ne pas les défaire sans raison)
   qu'un document est ouvert) et les fichiers cachés (`._nom` de macOS) sont exclus.
 - Les noms de fichiers ne sont jamais insérés dans du JavaScript inline (`'{{ f.name }}'`) : une
   apostrophe cassait le bouton "Afficher" et faisait sauter la confirmation de suppression. On
-  passe par `data-name` + `this.dataset.name`.
+  passe par `data-name` + `this.dataset.name`. Même règle pour les confirmations : un
+  `<form data-confirm="Supprimer « {name} » ?" data-name="…">` est intercepté par le gestionnaire
+  commun de `base.html`, qui remplace `{name}` via `textContent`.
+- Confirmations (suppression, quitter) : `<dialog>` commun de `base.html` (`askConfirm()`), pas
+  `confirm()` du navigateur. "Annuler" a le focus par défaut : Entrée ne supprime jamais rien.
+- "Afficher dans le dossier" (`revealPath()`) affiche toujours un retour : message de succès, ou,
+  si la commande native échoue, un message persistant avec le chemin complet sélectionnable.
+- Le bouton "Convertir le livre" est désactivé dès l'envoi (l'import d'un gros PDF prend
+  plusieurs secondes : un second clic lançait une deuxième conversion identique) et réactivé
+  au retour arrière (`pageshow`). Le choix du livre est validé côté navigateur (fichier PDF ou
+  livre déjà importé), le serveur garde sa propre vérification.
+- Glisser-déposer accepté sur toute la page : sans ça, un PDF lâché à côté de la zone s'ouvre
+  dans le navigateur et la page est perdue. Le `<input type="file">` est visuellement masqué
+  (`.sr-only`, pas `display:none`, pour rester focusable) et la zone de dépôt est son `<label>`.
+- Qualité des images : liste fermée (150/200/300/400 dpi) côté web, comme la langue OCR ; la
+  CLI garde `--dpi` libre.
+- Aucune police web ni ressource externe (CDN, Google Fonts) : l'app doit fonctionner hors ligne
+  et rien ne doit sortir de la machine. Polices système uniquement (serif pour les titres).
 - Progression : `process_pdf` appelle `on_page_done(0, total)` avant la première page, pour
   afficher "Page 1/N" dès le début. Volontairement **aucune estimation de temps restant** ni de
   durée par page : elle dépend trop de l'ordinateur (CPU, OCR) et s'est révélée trompeuse.
 - Espace disque : `debug/<nom du livre>/` (vidé à chaque nouvelle conversion de ce livre) et
   boutons de suppression groupée (`/clear/debug`, `/clear/inputs`) avec l'espace occupé affiché.
   Volontairement **pas** de suppression groupée des `.docx` générés (travail de l'utilisateur,
-  souvent sa seule copie). Le bouton "Supprimer ces images" est dans le `<form>` de conversion :
-  il passe par l'attribut `form="clear-debug-form"` (formulaires imbriqués invalides en HTML).
+  souvent sa seule copie). Ces suppressions sont regroupées dans la section repliée "Faire de la
+  place" en bas de l'accueil, hors du formulaire de conversion (formulaires imbriqués invalides).
 - Le chemin de `template.docx` est toujours affiché (avec "Afficher le modèle dans le dossier") :
   l'app en copie un au premier lancement, c'est donc surtout pour le modifier qu'on le cherche.
 - "Quitter" interroge `/api/running` au moment du clic et prévient si une conversion tourne ;
