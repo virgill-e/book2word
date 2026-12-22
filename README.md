@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon.png" alt="Icône de book2word : un livre ouvert et un soleil levant" width="120">
+<img src="assets/icon.png" alt="Icône de book2word : un livre ouvert devant un soleil levant" width="140">
 
 # book2word
 

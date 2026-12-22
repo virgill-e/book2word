@@ -216,7 +216,9 @@ Points qui ont nécessité un vrai travail (ne pas les défaire par erreur) :
   sur-échantillonné) qui produit aussi `book2word/static/favicon.png` (onglet + en-tête web).
   Les fichiers générés sont versionnés : la CI ne relance pas le script. Pour modifier l'icône,
   éditer le script, le relancer (`python assets/make_icon.py`) et committer les sorties.
-  Motif : livre ouvert + soleil levant, pour l'ASBL La Lumière (utilisée par ses membres).
+  Motif : livre ouvert + soleil levant, pour l'ASBL La Lumière (utilisée par ses membres). Pas de
+  rayons ni de lignes de texte : illisibles à 16-32 px. `.ico` et favicon sont rognés (sans la
+  marge du gabarit macOS). L'icône est visible dans les captures de `docs/images/`.
 - `console=True` dans l'EXE du spec ne change rien sur macOS (Finder ne rattache jamais de
   terminal à un `.app`, cette option ne pilote que Windows/Linux) mais donne une console
   visible sur Windows — laissé tel quel, ça ne coûte rien et peut aider au diagnostic.
