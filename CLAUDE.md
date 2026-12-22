@@ -29,6 +29,8 @@ input/                  PDF à convertir, listés et choisis par numéro (assist
 output/                 .docx + .log générés, nommés d'après le PDF (incrémenté si collision)
 template.docx           police/mise en page par défaut du .docx généré (optionnel)
 assets/                 icône de l'app (icon.png/.icns/.ico) + make_icon.py qui les génère
+docs/images/            captures du README (à refaire si l'interface change ; livre de démo
+                        dessiné pour l'occasion, jamais un vrai livre sous droits d'auteur)
 ```
 
 `web.py` ne duplique aucune logique : il appelle `cli.process_pdf`/`resolve_output_path`/

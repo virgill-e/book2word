@@ -1,24 +1,47 @@
+<div align="center">
+
+<img src="assets/icon.png" alt="Icône de book2word : un livre ouvert et un soleil levant" width="120">
+
 # book2word
 
-Transforme un livre PDF en document Word : chaque page devient une image suivie du texte de
-la page, prêt à relire ou modifier dans Word. Deux types de livres sont pris en charge :
+**Transformez un livre PDF en document Word, prêt à relire et à modifier.**
 
-- **Album illustré** (texte imprimé sur les images) : le texte imprimé sur l'image
-  est effacé, l'image pleine page nettoyée est conservée.
-- **Livre classique** (mise en page habituelle) : l'image se trouve sur la moitié droite de la
-  page (elle est conservée, rognée), le texte sur la moitié gauche (il est uniquement extrait,
-  rien de cette moitié n'est gardé dans le document).
+[**Télécharger pour Mac**](https://github.com/virgill-e/book2word/releases/latest/download/book2word-mac.zip)
+&nbsp;·&nbsp;
+[**Télécharger pour Windows**](https://github.com/virgill-e/book2word/releases/latest/download/book2word-windows.zip)
 
-Tout se fait depuis une page dans votre navigateur, sans connaissances techniques. Rien n'est
-envoyé sur internet : tout reste sur votre ordinateur.
+[Installation](#1-installation-une-seule-fois) ·
+[Convertir un livre](#2-convertir-un-livre) ·
+[Options](#3-options) ·
+[En cas de problème](#5-en-cas-de-problème)
+
+</div>
+
+<img src="docs/images/avant-apres.png" alt="À gauche, une page d'album avec son texte imprimé. À droite, le résultat dans Word : la même image sans le texte, et le texte recopié en dessous.">
+
+Chaque page du livre devient une image, suivie de son texte.
+
+- **Simple** : tout se fait depuis une page dans votre navigateur, sans connaissances techniques.
+- **Privé** : vos livres restent sur votre ordinateur, rien n'est envoyé sur internet.
+- **Hors ligne** : une connexion n'est nécessaire que pour l'installation et la première conversion.
+- **Sans risque** : vos fichiers d'origine ne sont jamais modifiés.
+
+### Deux types de livres
+
+| | Album illustré | Livre classique |
+|---|---|---|
+| **Mise en page** | Le texte est imprimé sur les images | Le texte est à gauche, l'image à droite |
+| **Image** | Gardée en pleine page, texte effacé | Gardée seule (moitié droite de la page) |
+| **Texte** | Recopié sous l'image | Recopié sous l'image |
 
 ---
 
 ## 1. Installation (une seule fois)
 
-1. Allez sur la page des [dernières versions](https://github.com/virgill-e/book2word/releases/latest).
-2. Téléchargez `book2word-mac.zip` (Mac) ou `book2word-windows.zip` (Windows).
-3. Dézippez le fichier téléchargé (double-clic dessus), puis :
+1. Téléchargez l'application :
+   [Mac](https://github.com/virgill-e/book2word/releases/latest/download/book2word-mac.zip) ou
+   [Windows](https://github.com/virgill-e/book2word/releases/latest/download/book2word-windows.zip).
+2. Dézippez le fichier téléchargé (double-clic dessus), puis :
    - **Mac** : double-cliquez sur `book2word.app`. La première fois, macOS bloque l'ouverture
      (« développeur non identifié » ou « book2word ne peut pas être ouvert »). Allez alors dans
      **Réglages Système → Confidentialité et sécurité**, faites défiler vers le bas jusqu'à
@@ -30,35 +53,52 @@ envoyé sur internet : tout reste sur votre ordinateur.
      affiche « Windows a protégé votre ordinateur », cliquez sur **Informations
      complémentaires** puis **Exécuter quand même**. Gardez bien tout le dossier : l'application
      ne fonctionne pas si on copie le fichier `.exe` seul ailleurs.
-4. Une page s'ouvre dans votre navigateur : c'est prêt.
+3. Une page s'ouvre dans votre navigateur : c'est prêt.
 
 Ces avertissements n'apparaissent qu'au premier lancement. Ils sont normaux : l'application
 n'est pas enregistrée auprès d'Apple ou de Microsoft (démarche payante, inutile pour un usage
 associatif).
 
-**Première conversion :** l'application télécharge une seule fois son moteur de
-reconnaissance de texte (environ 90 Mo, quelques minutes selon la connexion). Une connexion
-internet est donc nécessaire ce jour-là ; la page affiche la progression. Si l'application est
-fermée ou la connexion coupée entre-temps, relancez simplement une conversion : le
-téléchargement reprend là où il s'était arrêté. Ensuite, tout fonctionne hors ligne.
+> [!NOTE]
+> **Première conversion :** l'application télécharge une seule fois son moteur de
+> reconnaissance de texte (environ 90 Mo, quelques minutes selon la connexion). Une connexion
+> internet est donc nécessaire ce jour-là ; la page affiche la progression. Si l'application est
+> fermée ou la connexion coupée entre-temps, relancez simplement une conversion : le
+> téléchargement reprend là où il s'était arrêté. Ensuite, tout fonctionne hors ligne.
 
 ---
 
 ## 2. Convertir un livre
 
-1. Lancez l'application (double-clic sur `book2word.app` ou `book2word.exe`). La page
-   s'ouvre dans votre navigateur.
-2. À l'étape **Choisissez le livre**, glissez votre PDF dans la zone prévue (ou cliquez
-   dessus pour le choisir) — ou, s'il a déjà été importé, sélectionnez-le juste en dessous.
-3. Choisissez le **type de livre** : **Album illustré** ou **Livre classique** (voir plus haut).
-4. Vérifiez les **Réglages** (les valeurs par défaut conviennent la plupart du temps), puis
-   cliquez sur **Convertir le livre**.
-5. Patientez : la page affiche la page en cours et une barre de progression. La durée dépend
-   de l'ordinateur et du livre (plusieurs minutes est normal). Si vous fermez l'onglet par
-   erreur, la conversion continue :
-   relancez l'application (double-clic), un bandeau **Conversion en cours** permet de
-   reprendre le suivi.
-6. À la fin, cliquez sur **Afficher dans le dossier** pour ouvrir le document Word généré.
+Lancez l'application (double-clic sur `book2word.app` ou `book2word.exe`). La page s'ouvre dans
+votre navigateur.
+
+### Étape 1 : choisir le livre et lancer la conversion
+
+<img src="docs/images/accueil.png" alt="Page d'accueil : choix du livre, du type de livre et des réglages, puis bouton Convertir le livre" width="700">
+
+1. **Choisissez le livre** : glissez votre PDF dans la zone prévue (ou cliquez dessus pour le
+   choisir). S'il a déjà été importé, sélectionnez-le juste en dessous.
+2. **Quel type de livre ?** : **Album illustré** ou **Livre classique** (voir plus haut).
+3. **Réglages** : les valeurs par défaut conviennent la plupart du temps. Cliquez sur
+   **Convertir le livre**.
+
+### Étape 2 : patienter
+
+<img src="docs/images/conversion.png" alt="Conversion en cours : page 3 sur 5, avec une barre de progression" width="700">
+
+La durée dépend de l'ordinateur et du livre (plusieurs minutes est normal). Si vous fermez
+l'onglet par erreur, la conversion continue : relancez l'application (double-clic), un bandeau
+**Conversion en cours** permet de reprendre le suivi.
+
+### Étape 3 : ouvrir le document Word
+
+<img src="docs/images/termine.png" alt="Conversion terminée : nom du document Word, page à vérifier et bouton Afficher dans le dossier" width="700">
+
+Cliquez sur **Afficher dans le dossier** pour retrouver le document Word généré. Les éventuelles
+**pages à vérifier** sont indiquées (voir [Comprendre le résultat](#4-comprendre-le-résultat)).
+
+### Où sont mes fichiers ?
 
 Vos fichiers sont rangés dans le dossier **Documents/book2word** :
 
@@ -96,6 +136,8 @@ scan) : le traitement est alors beaucoup plus rapide.
 
 Dans **Plus de réglages** :
 
+<img src="docs/images/reglages.png" alt="Section Plus de réglages : langue, qualité des images, bordures noires, images avant/après et modèle de mise en page" width="700">
+
 - **Qualité des images** : « Haute » par défaut. Plus haut = images plus nettes mais document
   plus lourd et traitement plus long ; « Bonne » suffit souvent si le fichier Word est trop gros.
 - **Langue du livre** : français (par défaut), néerlandais, allemand ou anglais. Choisissez
@@ -126,35 +168,76 @@ particulier.
 
 ## 5. En cas de problème
 
-**La page reste longtemps sur « Téléchargement du moteur de reconnaissance de texte »** —
-c'est la première conversion (voir Installation) : le téléchargement dépend de votre
+Cliquez sur votre problème pour afficher la solution.
+
+<details>
+<summary><strong>La page reste longtemps sur « Téléchargement du moteur de reconnaissance de texte »</strong></summary>
+
+C'est la première conversion (voir Installation) : le téléchargement dépend de votre
 connexion. Le compteur en Mo doit avancer.
 
-**« Impossible de télécharger le moteur de reconnaissance de texte »** — vérifiez votre
+</details>
+
+<details>
+<summary><strong>« Impossible de télécharger le moteur de reconnaissance de texte »</strong></summary>
+
+Vérifiez votre
 connexion internet, puis relancez la conversion. Le téléchargement reprend là où il s'était
 arrêté.
 
-**Le texte obtenu est incohérent, tronqué ou plein de caractères bizarres** — relancez la
+</details>
+
+<details>
+<summary><strong>Le texte obtenu est incohérent, tronqué ou plein de caractères bizarres</strong></summary>
+
+Relancez la
 conversion en laissant activé **Lire le texte sur les images des pages**.
 
-**Les images gardent une bordure noire ou sont mal recadrées** — sur des pages photographiées
+</details>
+
+<details>
+<summary><strong>Les images gardent une bordure noire ou sont mal recadrées</strong></summary>
+
+Sur des pages photographiées
 de façon irrégulière (main ou reflet visible), l'application préfère ne pas recadrer plutôt
 que de mal recadrer. Retouchez l'image dans Word, ou désactivez **Retirer les bordures
 noires** dans « Plus de réglages ».
 
-**Le document Word est très lourd** — relancez avec une **Qualité des images** plus basse
+</details>
+
+<details>
+<summary><strong>Le document Word est très lourd</strong></summary>
+
+Relancez avec une **Qualité des images** plus basse
 (par exemple « Bonne ») dans « Plus de réglages ».
 
-**« Afficher dans le dossier » n'ouvre rien** — l'application affiche alors l'emplacement
+</details>
+
+<details>
+<summary><strong>« Afficher dans le dossier » n'ouvre rien</strong></summary>
+
+L'application affiche alors l'emplacement
 exact du fichier : ouvrez ce dossier vous-même dans le Finder ou l'Explorateur.
 
-**L'application ne s'ouvre pas** — au premier lancement, patientez une trentaine de secondes
+</details>
+
+<details>
+<summary><strong>L'application ne s'ouvre pas</strong></summary>
+
+Au premier lancement, patientez une trentaine de secondes
 (l'application est volumineuse). Sur Mac, vérifiez l'étape « Ouvrir quand même » de
 l'installation. Si rien ne se passe, relancez-la.
 
-**Un message d'erreur s'affiche pendant une conversion** — un fichier `.log` portant le nom
+</details>
+
+<details>
+<summary><strong>Un message d'erreur s'affiche pendant une conversion</strong></summary>
+
+Un fichier `.log` portant le nom
 du livre se trouve dans **Documents/book2word/output** : transmettez-le à la personne qui
 s'occupe de l'outil, il contient le détail technique.
+
+</details>
 
 ---
 
