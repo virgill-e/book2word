@@ -2,7 +2,8 @@
 
 Usage (depuis la racine du projet) : python assets/make_icon.py
 Produit dans assets/ : icon.png (1024 px), icon.icns (macOS), icon.ico (Windows), et
-book2word/static/favicon.png (onglet du navigateur + en-tête de l'interface web).
+book2word/static/favicon.png (onglet du navigateur + en-tête de l'interface web) et
+docs/images/logo.png (en-tête du README).
 Les fichiers générés sont versionnés : la build n'a pas besoin de relancer ce script.
 
 Peu de formes, volontairement : ni rayons ni lignes de texte, illisibles à 16-32 px.
@@ -115,6 +116,7 @@ def main():
         sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
     )
     full.resize((192, 192), Image.LANCZOS).save(os.path.join(HERE, "..", "book2word", "static", "favicon.png"))
+    full.resize((512, 512), Image.LANCZOS).save(os.path.join(HERE, "..", "docs", "images", "logo.png"))
 
 
 if __name__ == "__main__":

@@ -213,7 +213,8 @@ Points qui ont nécessité un vrai travail (ne pas les défaire par erreur) :
   toujours disponible en plus, pour un arrêt immédiat et volontaire.
 - **Icône** : `assets/icon.icns` (bundle macOS) / `assets/icon.ico` (exe Windows), branchées via
   `icon=` dans `EXE` et `BUNDLE`. Générées par `assets/make_icon.py` (Pillow, dessin vectoriel
-  sur-échantillonné) qui produit aussi `book2word/static/favicon.png` (onglet + en-tête web).
+  sur-échantillonné) qui produit aussi `book2word/static/favicon.png` (onglet + en-tête web)
+  et `docs/images/logo.png` (en-tête du README).
   Les fichiers générés sont versionnés : la CI ne relance pas le script. Pour modifier l'icône,
   éditer le script, le relancer (`python assets/make_icon.py`) et committer les sorties.
   Motif : livre ouvert + soleil levant, pour l'ASBL La Lumière (utilisée par ses membres). Pas de
